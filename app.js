@@ -1,5 +1,6 @@
-// 소망교회 주간 식단 — 오늘/요일별 식단 표시
-// data/menu.json 을 불러와서, 서버가 아닌 "사용자 현재 날짜(Asia/Seoul)" 기준으로 표시합니다.
+// 하이트진로 이천공장 주간 식단 — "오늘" 식단만 표시
+// data/menu.json 을 불러와서, 사용자 현재 날짜(Asia/Seoul)에 맞는 요일 메뉴만 보여줍니다.
+// JSON에는 이번 주가 통째로 들어있지만, 페이지는 항상 "오늘"만 필터링해서 표시합니다.
 
 const MEALS = [
   { key: "breakfast", label: "아침" },
@@ -25,36 +26,23 @@ function prettyDate(iso) {
   return `${y}년 ${m}월 ${d}일 (${names[wd]})`;
 }
 
-function mealRows(day) {
-  return MEALS.map((m) => {
+function renderToday(el, day) {
+  const rows = MEALS.map((m) => {
     const items = (day[m.key] || "").split("/").map((s) => s.trim()).filter(Boolean);
-    return {
-      label: m.label,
-      is: items.length
-        ? items.map((it) => `<li>${it}</li>`).join("")
-        : '<li class="none">-</li>',
-    };
-  });
-}
-
-function renderCard(el, day, isToday) {
-  const badge = isToday
-    ? '<span class="today-badge">오늘</span>'
-    : "";
-  const rows = mealRows(day)
-    .map(
-      (r) => `
+    const body = items.length
+      ? items.map((it) => `<li>${it}</li>`).join("")
+      : '<li class="none">-</li>';
+    return `
       <div class="meal">
-        <span class="meal-label">${r.label}</span>
-        <ul class="meal-items">${r.is}</ul>
-      </div>`
-    )
-    .join("");
+        <span class="meal-label">${m.label}</span>
+        <ul class="meal-items">${body}</ul>
+      </div>`;
+  }).join("");
   const notes = day.notes ? `<p class="notes"><span class="notes-tag">안내</span> ${day.notes}</p>` : "";
   el.innerHTML = `
     <div class="order-top">
       <span class="order-label">${prettyDate(day.date)}</span>
-      ${badge}
+      <span class="today-badge">오늘</span>
     </div>
     <div class="detail">${rows}</div>
     ${notes}
@@ -63,86 +51,54 @@ function renderCard(el, day, isToday) {
 
 async function load() {
   const today = todayISO();
+  const label = document.getElementById("today-label");
+
   let data;
   try {
     const res = await fetch("data/menu.json", { cache: "no-store" });
     if (!res.ok) throw new Error(res.status);
     data = await res.json();
   } catch (e) {
-    document.getElementById("today-label").textContent = "식단을 불러오지 못했습니다. 다시 열어주세요.";
-    document.getElementById("today-label").classList.remove("muted");
+    label.textContent = "식단을 불러오지 못했습니다. 다시 열어주세요.";
+    label.classList.remove("muted");
     return;
   }
 
-  const days = data.days || [];
+  const days = (data.days || []).slice().sort((a, b) => a.date.localeCompare(b.date));
   if (!days.length) {
+    label.textContent = "등록된 식단이 없습니다.";
     document.getElementById("empty").hidden = false;
     return;
   }
-  days.sort((a, b) => a.date.localeCompare(b.date));
 
-  // today-label: 오늘 날짜
-  document.getElementById("today-label").textContent = prettyDate(today);
-
-  // 오늘 카드
-  const todayDay = days.find((d) => d.date === today);
-  const todayCard = document.getElementById("today-card");
-  if (todayDay) {
-    todayCard.hidden = false;
-    renderCard(todayCard, todayDay, true);
-  } else {
-    todayCard.hidden = true;
-  }
-
-  // 요일 탭
-  const tabs = document.getElementById("day-tabs");
-  tabs.innerHTML = "";
-  days.forEach((d) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "day-tab";
-    btn.setAttribute("role", "tab");
-    btn.dataset.date = d.date;
-    const mmdd = d.date.slice(5).replace("-", "/");
-    btn.textContent = `${mmdd}`;
-    btn.title = d.day_label || prettyDate(d.date);
-    if (d.date === today || (todayDay === undefined && d.date === days[0].date)) {
-      btn.setAttribute("aria-selected", "true");
-    }
-    btn.addEventListener("click", () => selectDay(d.date, days));
-    tabs.appendChild(btn);
-  });
-
-  // 기본 선택: 오늘 있으면 오늘, 없으면 첫날
-  selectDay(todayDay ? today : days[0].date, days);
-
-  // 범위 / 메타
+  label.textContent = prettyDate(today);
   document.getElementById("range").textContent = `${prettyDate(days[0].date)} ~ ${prettyDate(days[days.length - 1].date)}`;
   document.getElementById("meta").textContent = data.updated ? `갱신: ${data.updated}` : "";
+
+  const todayDay = days.find((d) => d.date === today);
+  const todayCard = document.getElementById("today-card");
+  const empty = document.getElementById("empty");
+
+  if (todayDay) {
+    todayCard.hidden = false;
+    empty.hidden = true;
+    renderToday(todayCard, todayDay);
+  } else {
+    todayCard.hidden = true;
+    empty.hidden = false;
+  }
 
   // 큰 글씨 토글
   const toggle = document.getElementById("font-toggle");
   toggle.addEventListener("click", () => {
     const on = document.body.classList.toggle("large-type");
     toggle.setAttribute("aria-pressed", on ? "true" : "false");
-    try {
-      localStorage.setItem("somang-menu-large", on ? "1" : "0");
-    } catch (_) {}
+    try { localStorage.setItem("jitro-menu-large", on ? "1" : "0"); } catch (_) {}
   });
-  if (localStorage.getItem("somang-menu-large") === "1") {
+  if (localStorage.getItem("jitro-menu-large") === "1") {
     document.body.classList.add("large-type");
     toggle.setAttribute("aria-pressed", "true");
   }
-}
-
-function selectDay(date, days) {
-  document.querySelectorAll(".day-tab").forEach((b) =>
-    b.setAttribute("aria-selected", b.dataset.date === date ? "true" : "false")
-  );
-  const day = days.find((d) => d.date === date);
-  if (!day) return;
-  renderCard(document.getElementById("meal-card"), day, false);
-  document.getElementById("meal-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 document.addEventListener("DOMContentLoaded", load);

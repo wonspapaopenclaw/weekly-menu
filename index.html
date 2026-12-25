@@ -3,44 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#173b36" />
-    <title>오늘의 식단 | 소망교회</title>
+    <meta name="theme-color" content="#14487a" />
+    <title>오늘의 식단 | 하이트진로 이천공장</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <main class="app-shell">
       <header class="hero">
         <div>
-          <p class="eyebrow">소망교회 · 주간 식단</p>
+          <p class="eyebrow">하이트진로 이천공장 · 식당</p>
           <h1>오늘의 식단</h1>
           <p id="today-label" class="muted">식단을 불러오는 중입니다.</p>
         </div>
         <button id="font-toggle" class="icon-button" type="button" aria-pressed="false">큰 글씨</button>
       </header>
 
-      <!-- 오늘 카드 -->
+      <!-- 오늘 카드 (오늘 날짜 1일만 표시) -->
       <section id="today-card" class="meal-card today-card" aria-labelledby="today-heading"></section>
 
-      <!-- 이번 주 -->
-      <section class="time-panel" aria-labelledby="week-heading">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">이번 주</p>
-            <h2 id="week-heading">요일을 선택하세요</h2>
-          </div>
-        </div>
-        <div id="day-tabs" class="day-tabs" role="tablist" aria-label="요일"></div>
-      </section>
-
-      <section id="meal-card" class="meal-card" aria-live="polite"></section>
-
       <div id="empty" class="empty" hidden>
-        <p>오늘 날짜의 식단이 아직 없습니다.</p>
-        <p class="muted">주간 식단표가 등록되면 자동으로 보입니다. 현재 등록된 주차: <span id="range"></span></p>
+        <p>오늘 날짜의 식단이 아직 등록되지 않았습니다.</p>
+        <p class="muted">등록된 식단: <span id="range"></span></p>
       </div>
 
       <footer class="footer">
-        <p>자료 기준: 소망교회 주간 식단표 (이미지 OCR)</p>
+        <p>하이트진로 이천공장 주간 식단 (식단표 이미지 OCR)</p>
         <p id="meta" class="muted"></p>
       </footer>
     </main>

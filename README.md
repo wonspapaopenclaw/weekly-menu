@@ -1,13 +1,13 @@
-# 소망교회 주간 식단 (weekly-menu)
+# 하이트진로 이천공장 주간 식단 (weekly-menu)
 
 ## 공개 식단 페이지 (GitHub Pages)
 
 **폰에서 열면 오늘 날짜 식단이 보이는 공개 페이지**입니다. 24/7 동작하며 PC 서버가
-켜져 있지 않아도 됩니다 (somang-worship 같은 정적 페이지).
+켜져 있지 않아도 됩니다 (somang-worship 같은 정적 페이지 패턴).
 
 - 공개 URL: `https://wonspapaopenclaw.github.io/weekly-menu/`
 - 구성: `index.html` + `app.js`가 **`data/menu.json`**을 받아, 사용자 현재 날짜
-  (Asia/Seoul) 기준으로 **오늘 아침/점심/저녁**과 이번 주 요일 탭을 표시합니다.
+  (Asia/Seoul) 기준으로 **오늘의 아침/점심/저녁만** 표시합니다.
 
 ### 메뉴 갱신 흐름 (Hermes가 담당)
 
