@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OCR 결과 확인</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="dot"></span> OCR 결과 확인</div>
+    <nav><a class="btn btn-ghost" href="{{ url_for('upload') }}">← 다시 업로드</a></nav>
+  </header>
+
+  <main class="wrap">
+    <form method="post" action="{{ url_for('upload_save', token=token) }}">
+      <div class="confirm-head">
+        <h1>읽은 내용을 확인 · 수정하세요</h1>
+        <p class="sub">
+          <b>{{ source }}</b> · 모델 <code>{{ model }}</code>
+          · 읽은 <b>{{ items|length }}</b>일 중 날짜 확인 <b>{{ items|length - unplaced|length }}</b>일,
+          미정렬 <b class="{{ 'bad' if unplaced|length else 'good' }}">{{ unplaced|length }}</b>일
+        </p>
+        <p class="sub tip">
+          아침/점심/저녁 칸에 <b>잘못 들어간 메뉴</b>가 있으면 칸에서 직접 수정·이동해 주세요.
+          저장하면 수정한 내용이 그대로 반영됩니다.
+        </p>
+        {% if notes_any %}
+        <p class="sub tip">아래 메모 칸에 <b>간편식 내용</b>과 <b>특이사항</b>이 있으면 저장 시 반영됩니다.</p>
+        {% endif %}
+      </div>
+
+      <div class="confirm-layout">
+        {% if source %}
+        <figure class="confirm-img card">
+          <img src="{{ url_for('uploaded_image', fname=source) }}" alt="업로드한 식단표 원본">
+          <figcaption>원본 이미지 — 칸을 대조하며 확인하세요</figcaption>
+        </figure>
+        {% endif %}
+
+        <div class="review-table card">
+          <table>
+            <thead>
+              <tr><th>날짜</th><th>요일</th><th>아침</th><th>점심</th><th>저녁</th><th>메모</th></tr>
+            </thead>
+            <tbody>
+              {% for it in items %}
+                <tr class="{{ 'is-unplaced' if not it['date'] else '' }}">
+                  {% if it['date'] %}
+                    <td class="mono">{{ it['date'] }}</td>
+                  {% else %}
+                    <td class="date-fix">
+                      <input type="date" name="date_{{ loop.index0 }}" required title="날짜를 지정하세요">
+                      <span class="hint">미정렬 — 날짜 지정</span>
+                    </td>
+                  {% endif %}
+                  <td class="day-label-cell">{{ it['day_label'] or '—' }}</td>
+                  <td><textarea name="b_{{ loop.index0 }}" rows="2">{{ it['breakfast'] }}</textarea></td>
+                  <td><textarea name="l_{{ loop.index0 }}" rows="2">{{ it['lunch'] }}</textarea></td>
+                  <td><textarea name="d_{{ loop.index0 }}" rows="2">{{ it['dinner'] }}</textarea></td>
+                  <td><textarea name="n_{{ loop.index0 }}" rows="1">{{ it['notes'] or '' }}</textarea></td>
+                </tr>
+              {% else %}
+                <tr><td colspan="6" class="empty-row">읽은 항목이 없습니다. 다른 모델로 다시 올리거나, 다시 업로드하세요.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <details class="card raw-block">
+        <summary>모델 원본 JSON 보기 (감사)</summary>
+        <pre>{{ raw_json }}</pre>
+      </details>
+
+      <div class="actions confirm-actions">
+        <button class="btn btn-primary" type="submit">✓ 이 내용으로 저장</button>
+        <button class="btn btn-ghost" type="button"
+                onclick="if(confirm('버리고 다시 업로드하러 가시겠습니까?')){var f=document.createElement('form');f.method='POST';f.action='{{ url_for('upload_discard', token=token) }}';f.style.display='none';document.body.appendChild(f);f.submit()}">
+          ✕ 버리기 (다시 올리기)
+        </button>
+        <a class="btn btn-ghost" href="{{ url_for('index') }}">오늘 식단 보기</a>
+      </div>
+    </form>
+  </main>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+</body>
+</html>

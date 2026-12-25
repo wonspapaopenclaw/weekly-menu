@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>식단 관리</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="dot"></span> 식단 관리</div>
+    <nav>
+      <a class="btn btn-ghost" href="{{ url_for('index') }}">← 오늘의 식단</a>
+      <a class="btn btn-ghost" href="{{ url_for('upload') }}">＋ 업로드</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <div class="row-head">
+      <p>총 <b>{{ stats.total }}</b>일 저장됨
+        {% if stats.first %}<span class="hint">({{ stats.first }} ~ {{ stats.last }})</span>{% endif %}
+      </p>
+      <button class="btn btn-danger btn-sm" data-clear onclick="if(confirm('전체 식단을 삭제할까요?')){fetch('/admin/clear',{method:'POST'}).then(()=>location.reload())}">전체 삭제</button>
+    </div>
+
+    <form class="card range-card" method="post" action="{{ url_for('admin_delete_range') }}">
+      <label>삭제 범위
+        <input type="date" name="start" required> ~ <input type="date" name="end" required>
+      </label>
+      <button class="btn btn-ghost btn-sm" type="submit">기간 삭제</button>
+    </form>
+
+    <table class="menu-table card">
+      <thead>
+        <tr><th>날짜</th><th>요일</th><th>아침</th><th>점심</th><th>저녁</th><th>출처</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for it in placed %}
+          <tr>
+            <td class="mono">{{ it['date'] }}</td>
+            <td>{{ it['day_label'] }}</td>
+            <td>{{ it['breakfast'] or '—' }}</td>
+            <td>{{ it['lunch'] or '—' }}</td>
+            <td>{{ it['dinner'] or '—' }}</td>
+            <td class="hint">{{ it['source'] or '—' }}
+              {% if it['has_image'] %}<a class="src-img" href="/uploads/{{ it['source'] }}" target="_blank" title="원본 보기">🖼</a>{% endif %}
+            </td>
+            <td class="actions-cell">
+              <button class="btn-raw" onclick="this.closest('tr').nextElementSibling.classList.toggle('open')">원본 JSON</button>
+              <button class="btn btn-ghost btn-sm"
+                      onclick="if(confirm('이 날짜를 삭제할까요?')){fetch('/admin/delete/{{ it['date'] }}',{method:'POST'}).then(()=>location.reload())}">삭제</button>
+            </td>
+          </tr>
+          <tr class="raw-row"><td colspan="7">
+            {% if it['raw_json'] %}<pre>{{ it['raw_json'] }}</pre>
+            {% else %}<pre class="hint">저장된 원본 JSON이 없습니다 (기존 데이터).</pre>{% endif %}
+          </td></tr>
+        {% else %}
+          <tr><td colspan="7" class="empty-row">저장된 식단이 없습니다. <a href="{{ url_for('upload') }}">식단표를 업로드</a>하세요.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </main>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+</body>
+</html>

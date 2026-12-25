@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>식단표 업로드</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="dot"></span> 식단표 업로드</div>
+    <nav><a class="btn btn-ghost" href="{{ url_for('index') }}">← 오늘의 식단</a></nav>
+  </header>
+
+  <main class="wrap narrow">
+    <form class="card upload-card" method="post" enctype="multipart/form-data"
+          action="{{ url_for('upload') }}">
+      <h1>주간 식단표 이미지</h1>
+      <p class="sub">식단표 표를 촬영/스크린샷해서 올리면 OCR로 메뉴를 읽어 오늘 기준 식단 DB에 저장합니다.</p>
+
+      <label class="field">
+        <span class="label">식단표 이미지</span>
+        <input type="file" name="file" accept="image/*" required>
+      </label>
+
+      <label class="field">
+        <span class="label">OCR 모델</span>
+        <select name="model">
+          {% for value, label in model_choices %}
+            <option value="{{ value }}" {% if value == 'allenai/olmocr-2-7b' %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <span class="hint">이미지가 <b>표가 아니라 세로 목록</b>(요일마다 메뉴가 위에서 아래로 이어지는 형태)이면 <b>PaddleOCR-VL</b>를 먼저 시도해보세요. LM Studio에 해당 모델이 로드돼 있어야 합니다.</span>
+      </label>
+
+      <label class="field">
+        <span class="label">이 주 시작 월요일 (선택)</span>
+        <input type="date" name="hint_monday" value="{{ default_monday }}">
+        <span class="hint">표에 날짜가 없고 요일만 있으면, 요일→실제 날짜 매핑에 씁니다. 날짜가 표에 있으면 이 칸은 무시됩니다.</span>
+      </label>
+
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">OCR로 읽기</button>
+      </div>
+    </form>
+
+    <div class="card note-card">
+      <h2>동작 순서</h2>
+      <ol class="steps">
+        <li>이미지 → LM Studio <code>olmocr-2-7b</code> (localhost:1234)</li>
+        <li>각 요일 아침/점심/저녁을 JSON으로 추출</li>
+        <li>요일 + (표의 날짜 또는 이 주 월요일)로 실제 날짜 계산</li>
+        <li><b>확인 화면</b>에서 원본 이미지 대조 · 잘못 읽힌 칸 수정 → 저장</li>
+        <li>SQLite 저장 → <a href="{{ url_for('index') }}">오늘의 식단</a>에서 확인</li>
+      </ol>
+    </div>
+  </main>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+</body>
+</html>

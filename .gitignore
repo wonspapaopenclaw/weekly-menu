@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local data (SQLite) — never commit
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Env / secrets
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+scripts/*.png
+*.pyc
+NUL

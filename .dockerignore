@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+data/
+*.db
+.git/
+.env
+.gitignore
+scripts/sample_menu.png
+README.md

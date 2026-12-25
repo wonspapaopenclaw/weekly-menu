@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>오늘의 식단</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="dot"></span> 오늘의 식단
+    </div>
+    <nav>
+      <a class="btn btn-ghost" href="{{ url_for('upload') }}">＋ 식단표 업로드</a>
+      <a class="btn btn-ghost" href="{{ url_for('admin') }}">관리</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="today">
+      <h1 class="date-line">
+        <span class="day">{{ today_kr_date }}</span>
+        <span class="day-of-week">{{ row['day_label'] if row and row['day_label'] else weekday_kr }}요일</span>
+      </h1>
+
+      {% if row %}
+        <div class="meals">
+          <article class="meal">
+            <h2>아침</h2>
+            <p class="{{ 'empty' if not row['breakfast'] else '' }}">{{ row['breakfast'] or '—' }}</p>
+            {% if row['notes'] %}<p class="sub">{{ row['notes'] }}</p>{% endif %}
+          </article>
+          <article class="meal">
+            <h2>점심</h2>
+            <p class="{{ 'empty' if not row['lunch'] else '' }}">{{ row['lunch'] or '—' }}</p>
+            {% if row['notes'] %}<p class="sub">{{ row['notes'] }}</p>{% endif %}
+          </article>
+          <article class="meal">
+            <h2>저녁</h2>
+            <p class="{{ 'empty' if not row['dinner'] else '' }}">{{ row['dinner'] or '—' }}</p>
+            {% if row['notes'] %}<p class="sub">{{ row['notes'] }}</p>{% endif %}
+        </div>
+      {% else %}
+        <div class="today-missing">
+          <p>오늘 메뉴가 아직 올라오지 않았습니다.</p>
+          <p class="hint">식단표 이미지를 <a href="{{ url_for('upload') }}">업로드</a>하면 OCR로 자동으로 저장됩니다.</p>
+          {% if stats.first %}<p class="hint">현재 DB 범위: {{ stats.first }} ~ {{ stats.last }} ({{ stats.total }}일)</p>{% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="week-strip" aria-label="이번 주">
+      <h2>이번 주 미리보기</h2>
+      <ul>
+        {% for r in week %}
+          <li class="{{ 'is-today' if r and r['date'] == today else '' }} {{ 'has' if r else 'none' }}">
+            <span class="w-date">{{ r['date_short'] if r else '—' }}</span>
+            <span class="w-label">{{ r['day_label'] if r and r['day_label'] else '' }}</span>
+            <span class="w-dishes">{{ r['preview'] if r else '' }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>총 {{ stats.total }}일 저장됨</span>
+  </footer>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for cat, msg in messages %}
+          <div class="flash flash-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+</body>
+</html>
