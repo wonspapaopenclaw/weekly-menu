@@ -21,6 +21,12 @@
       <!-- 오늘 카드 (오늘 날짜 1일만 표시) -->
       <section id="today-card" class="meal-card today-card" aria-labelledby="today-heading"></section>
 
+      <!-- 원본 식단표 이미지 -->
+      <div id="source-block" class="source-block" hidden>
+        <button id="source-toggle" class="source-toggle" type="button">원본 식단표 보기</button>
+        <img id="source-image" class="source-image" alt="원본 식단표" hidden />
+      </div>
+
       <div id="empty" class="empty" hidden>
         <p>오늘 날짜의 식단이 아직 등록되지 않았습니다.</p>
         <p class="muted">등록된 식단: <span id="range"></span></p>

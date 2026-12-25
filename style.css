@@ -43,6 +43,11 @@ h1 { margin-bottom: 8px; color: var(--brand); font-size: clamp(2rem, 8vw, 3rem);
 .notes { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--brand-soft); color: var(--ink); font-size: 0.92rem; line-height: 1.6; }
 .notes-tag { display: inline-block; margin-right: 6px; color: var(--gold); font-weight: 900; font-size: 0.78rem; }
 
+/* 원본 식단표 이미지 */
+.source-block { margin-top: 14px; }
+.source-toggle { border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px; color: var(--brand); background: var(--card); font-size: 0.85rem; font-weight: 700; }
+.source-image { display: block; width: 100%; margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+
 .empty { text-align: center; padding: 26px 16px; }
 .empty p { margin: 4px 0; }
 

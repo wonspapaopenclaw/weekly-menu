@@ -75,6 +75,20 @@ async function load() {
   document.getElementById("range").textContent = `${prettyDate(days[0].date)} ~ ${prettyDate(days[days.length - 1].date)}`;
   document.getElementById("meta").textContent = data.updated ? `갱신: ${data.updated}` : "";
 
+  // 원본 식단표 이미지 보기
+  if (data.image) {
+    document.getElementById("source-block").hidden = false;
+    const img = document.getElementById("source-image");
+    img.src = data.image;
+    const toggle = document.getElementById("source-toggle");
+    let open = false;
+    toggle.addEventListener("click", () => {
+      open = !open;
+      img.hidden = !open;
+      toggle.textContent = open ? "원본 식단표 닫기" : "원본 식단표 보기";
+    });
+  }
+
   const todayDay = days.find((d) => d.date === today);
   const todayCard = document.getElementById("today-card");
   const empty = document.getElementById("empty");

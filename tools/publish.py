@@ -2,7 +2,7 @@
 
 Run on the PC that has LM Studio (localhost:1234). This is what Hermes does
 when the user hands over a weekly-menu image. After a successful push, GitHub
-Pages re-deploys and the public page (wonspapaopenclaw.github.io/somang-menu/)
+Pages re-deploys and the public page (wonspapaopenclaw.github.io/weekly-menu/)
 shows the new week automatically.
 
 Usage:
@@ -12,8 +12,9 @@ Usage:
                dates; pick the Monday it starts on. Year-rollover handled.
     --push     commit + push to git (default: write data/menu.json only).
 
-The script is safe to run repeatedly; it overwrites data/menu.json with the
-latest OCR result.
+The script also copies the SOURCE menu image into data/ (served by GitHub Pages)
+so the public page can link to "원본 식단표 보기". It overwrites data/menu.json
+with the latest OCR result each run.
 """
 from __future__ import annotations
 
@@ -85,15 +86,24 @@ def main(argv: list[str] | None = None) -> int:
     result = ocr.ocr_menu_image(image_bytes, hint_monday=hint_monday, model=args.model, layout=args.layout)
     menu = build_menu(result["items"], hint_monday)
 
+    # Copy the source image into data/ so GitHub Pages can serve it for
+    # "원본 식단표 보기". Name it by the week's Monday (keeps one file/week).
+    ext = os.path.splitext(args.image)[1].lower() or ".png"
+    image_rel = f"data/week_{hint_monday}{ext}"
+    os.makedirs(os.path.dirname(MENU_JSON), exist_ok=True)
+    with open(os.path.join(REPO_ROOT, image_rel), "wb") as f:
+        f.write(image_bytes)
+    menu["image"] = image_rel
+    print(f"[image] source saved to {image_rel} ({len(image_bytes)} bytes)", file=sys.stderr)
+
     print(f"[ocr] model={result.get('model')} days={len(menu['days'])}")
     for d in menu["days"]:
         print(f"  {d['day_label'] or d['date']:<14} "
               f"아침[{d['breakfast'][:30]}] 점심[{d['lunch'][:20]}] 저녁[{d['dinner'][:20]}]", file=sys.stderr)
 
-    os.makedirs(os.path.dirname(MENU_JSON), exist_ok=True)
     with open(MENU_JSON, "w", encoding="utf-8") as f:
         json.dump(menu, f, ensure_ascii=False, indent=2)
-    print(f"[menu.json] wrote {os.path.basename(MENU_JSON)} ({len(menu['days'])} days)", file=sys.stderr)
+    print(f"[menu.json] wrote {os.path.basename(MENU_JSON)} ({len(menu['days'])} days, image={menu['image']})", file=sys.stderr)
 
     if args.push:
         git_push(f"menu: {hint_monday} week ({len(menu['days'])} days) @ {menu['updated']}")
