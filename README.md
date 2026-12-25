@@ -1,34 +1,46 @@
-# 주간 식단표 OCR 웹 (Weekly Menu)
+# 소망교회 주간 식단 (weekly-menu)
 
-**웹 페이지는 식단 "표시 전용"**입니다. 주간 식단표 **이미지**를 Hermes가 OCR해서
-SQLite에 기록하면, 서버 현재(Asia/Seoul) 날짜 기준 **오늘 아침/점심/저녁**이
-자동으로 보이는 페이지를 제공합니다.
+## 공개 식단 페이지 (GitHub Pages)
 
-## 두 가지 방식
+**폰에서 열면 오늘 날짜 식단이 보이는 공개 페이지**입니다. 24/7 동작하며 PC 서버가
+켜져 있지 않아도 됩니다 (somang-worship 같은 정적 페이지).
 
-| 방식 | 용도 |
-|------|------|
-| **Hermes CLI (`ingest.py`)** | ✅ **주력**. Hermes가 이미지 받아서 OCR → DB 기록. 웹 앱에 의존 안 함 |
-| 웹 업로드 (`/upload`) | 선택. 웹에서 직접 이미지 업로드 → OCR → 확인 후 저장 (LM Studio 연결 필요) |
+- 공개 URL: `https://wonspapaopenclaw.github.io/weekly-menu/`
+- 구성: `index.html` + `app.js`가 **`data/menu.json`**을 받아, 사용자 현재 날짜
+  (Asia/Seoul) 기준으로 **오늘 아침/점심/저녁**과 이번 주 요일 탭을 표시합니다.
 
-두 방식은 같은 `data/menu.db`를 공유하므로, 어느 쪽으로 입력해도 `GET /`에서 보입니다.
+### 메뉴 갱신 흐름 (Hermes가 담당)
 
-## Hermes CLI (주력)
+주간 식단표 **이미지**를 Hermes에 넘기면 아래 흐름으로 공개 페이지가 갱신됩니다.
+OCR은 **PC의 LM Studio**(`localhost:1234`), 배포는 **GitHub Actions**에서 수행합니다.
 
-이미지가 준비되면 Hermes가 아래처럼 실행합니다. LM Studio(`localhost:1234`)가 켜져 있어야 합니다.
+```
+[Hermes: 이미지 OCR] ──▶ data/menu.json ──push──▶ [GitHub Actions] ──▶ [GitHub Pages]
+   (tools/publish.py)      (정적 사이트 데이터)      (자동 배포)        (공개 URL 갱신)
+```
 
 ```bash
 cd weekly-menu
-.venv/Scripts/python.exe ingest.py <이미지경로> --monday YYYY-MM-DD [--layout transposed|rows] [--model ID]
+.venv/Scripts/python.exe tools/publish.py <이미지경로> --monday YYYY-MM-DD [--model ID] --push
 ```
+- `--monday`: 식단표에 찍힌 **그 주차의 실제 월요일** (12/28~1/3 주차 → `2026-12-28`). 연도 넘김 자동 처리.
+- `--push` 없이 실행하면 `data/menu.json`만 쓰고, 확인 후 `--push`로 배포.
+- OCR은 카테고리 라벨(국/찌개·찬·후식)을 제외하고 **메뉴 이름만** 추출합니다.
 
-- `--monday`: 해당 주차의 월요일(YYYY-MM-DD). **주차의 실제 시작 월요일**을 넣어야 날짜 매핑이 맞습니다.
-  (12/28~1/3 주차라면 `--monday 2026-12-28`. 12/31→1/1 연도 넘김도 자동 처리)
-- `--print-only`: OCR 결과는 보여주되 DB에는 저장 안 함
-- stdout = 읽은 메뉴 요약, stderr = `[db] placed=.. unplaced=..` 기록 확인
+`data/menu.json`이 `main`에 push되면 워크플로가 Pages로 자동 배포되어 공개 페이지가 즉시 갱신됩니다.
 
-> OCR은 카테고리 라벨(국/찌개·찬·후식 등)을 제외하고 **메뉴 이름만** 추출합니다.
-> 날짜가 안 읽힌 행은 `unplaced`로 나와 `--monday`를 다시 지정해 재실행하면 됩니다.
+## 로컬 도구 (선택)
+- `ingest.py` / Flask 앱(`app.py`): 로컬 SQLite 기준 표시·테스트용. 공개 페이지는 `data/menu.json`을 쓰기 때문에 아래가 필수입니다.
+- `tools/publish.py`: 공개 페이지용 **주력** OCR→배포 CLI.
+- `tools/ocr_menu.py`: LM Studio 비전 OCR (주간 식단표).
+
+## 두 가지 데이터 경로
+
+| 경로 | 용도 |
+|------|------|
+| **`data/menu.json` (GitHub Pages)** | ✅ 공개 페이지. Hermes가 `tools/publish.py`로 갱신 → push → 자동 배포 |
+| `data/menu.db` (Flask, 로컬) | 로컬 테스트/Flask 표시용 (공개에 불필요) |
+
 
 ## 웹 동작 순서 (선택적)
 

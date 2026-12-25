@@ -5,7 +5,8 @@ __pycache__/
 venv/
 
 # Local data (SQLite) — never commit
-data/
+data/*
+!data/menu.json
 *.db
 *.db-wal
 *.db-shm
@@ -21,3 +22,4 @@ Thumbs.db
 scripts/*.png
 *.pyc
 NUL
+seed/
